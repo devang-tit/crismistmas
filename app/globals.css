@@ -447,6 +447,7 @@ body {
 }
 
 .door-line span {
+  pointer-events: none;
   position: absolute;
   bottom: calc(100% + 0.25rem);
   left: 50%;
@@ -748,6 +749,215 @@ body {
 @keyframes turn {
   from {
     transform: scaleX(0);
+  }
+}
+
+.stack-canvas {
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.race,
+.lights,
+.quiz {
+  aspect-ratio: 600 / 420;
+  background: var(--night);
+}
+
+.race:focus-visible,
+.lights:focus-visible,
+.quiz:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: -3px;
+}
+
+.race {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.625rem;
+  padding: 0.625rem;
+}
+
+.lane {
+  --deer: clamp(4.5rem, 24%, 12rem);
+  position: relative;
+  overflow: hidden;
+  border-bottom: 0.625rem solid #ffffff;
+  border-radius: 0.375rem;
+  background:
+    repeating-conic-gradient(#ffffff 0 25%, #10282c 0 50%) right 0.5rem top 0 / 1.25rem 1.25rem repeat-y,
+    var(--pine);
+}
+
+.reindeer {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--run) * (100% - var(--deer)));
+  width: var(--deer);
+  max-height: 100%;
+  transition: left 120ms linear;
+}
+
+.race-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.racer[data-slot="button"] {
+  height: auto;
+  min-height: 5rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--berry);
+  color: #ffffff;
+  font-size: 1.125rem;
+  font-weight: 700;
+  touch-action: none;
+  user-select: none;
+}
+
+.racer[data-slot="button"]:last-child {
+  background: var(--amber);
+  color: var(--night);
+}
+
+.racer:active {
+  transform: scale(0.97);
+}
+
+.racer-key {
+  padding: 0 0.5rem;
+  border: 2px solid currentColor;
+  border-radius: 0.375rem;
+}
+
+.lights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  padding: 0.625rem;
+}
+
+.light[data-slot="button"] {
+  --glow: #ff6177;
+  flex-direction: column;
+  gap: 0.375rem;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #133f45;
+  color: color-mix(in srgb, var(--glow) 55%, #133f45);
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+.light span {
+  color: #ffffff;
+}
+
+.light svg {
+  width: auto;
+  height: 58%;
+}
+
+.light[data-color="Gold"] {
+  --glow: #ffc94d;
+}
+
+.light[data-color="Green"] {
+  --glow: #3fd6a8;
+}
+
+.light[data-color="White"] {
+  --glow: #ffffff;
+}
+
+.light[data-slot="button"]:hover {
+  background: #194d54;
+}
+
+.lights[data-watching] .light {
+  cursor: default;
+}
+
+.light[data-slot="button"][data-lit] {
+  background: var(--glow);
+  color: #ffffff;
+}
+
+.light[data-lit] span,
+.light[data-color="White"][data-lit] {
+  color: var(--night);
+}
+
+.quiz {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 1.25rem;
+  height: auto;
+  min-height: 21rem;
+  padding: 1.25rem;
+}
+
+.quiz-ask {
+  font-size: clamp(1.25rem, 2.6vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.quiz-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.625rem;
+}
+
+.quiz-option[data-slot="button"] {
+  height: auto;
+  min-height: 3.5rem;
+  border: 2px solid transparent;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  color: var(--night);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  white-space: normal;
+}
+
+.quiz-option[data-slot="button"]:hover {
+  background: #dfebe8;
+}
+
+.quiz-option[data-slot="button"][data-right] {
+  background: var(--mint);
+}
+
+.quiz-option[data-slot="button"][data-wrong] {
+  background: var(--berry);
+  color: #ffffff;
+}
+
+.quiz-reply {
+  min-height: 1.75rem;
+  color: var(--amber);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 39.99rem) {
+  .race,
+  .lights {
+    aspect-ratio: 1;
+  }
+
+  .quiz {
+    aspect-ratio: auto;
   }
 }
 

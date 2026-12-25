@@ -7,20 +7,33 @@ type GameProps = { onFinish: (points: number) => void; play: (sound: Sound) => v
 
 type StageProps = {
   phase: Phase
-  points: number
+  points?: number
   meter: string
   how: string
+  result?: string
+  after?: string
   onStart: (event: { timeStamp: number }) => void
   children: ReactNode
 }
 
-function Stage({ phase, points, meter, how, onStart, children }: StageProps) {
+function Stage({
+  phase,
+  points,
+  meter,
+  how,
+  result = `${points} points!`,
+  after = "Can anyone in the office beat that?",
+  onStart,
+  children,
+}: StageProps) {
   return (
     <div className="stage">
       <div className="stage-bar">
-        <p>
-          <strong>{points}</strong> points
-        </p>
+        {points === undefined ? null : (
+          <p>
+            <strong>{points}</strong> points
+          </p>
+        )}
         <p>{meter}</p>
         <Button className="pill" onClick={onStart}>
           {phase === "ready" ? "Start" : phase === "playing" ? "Restart" : "Play again"}
@@ -31,8 +44,8 @@ function Stage({ phase, points, meter, how, onStart, children }: StageProps) {
         <div role="status" className="stage-status">
           {phase === "playing" ? null : (
             <div className="stage-note">
-              {phase === "done" ? <p className="stage-result">{points} points!</p> : null}
-              <p>{phase === "done" ? "Can anyone in the office beat that?" : how}</p>
+              {phase === "done" ? <p className="stage-result">{result}</p> : null}
+              <p>{phase === "done" ? after : how}</p>
             </div>
           )}
         </div>

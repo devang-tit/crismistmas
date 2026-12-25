@@ -7,8 +7,12 @@ import { useState } from "react"
 import { addScore, type GameId } from "@/lib/scores"
 import { playSound } from "@/lib/sound"
 import { SoundToggle } from "../sound-toggle"
+import { ChristmasQuiz } from "./christmas-quiz"
+import { FollowLights } from "./follow-lights"
 import { GiftCatch } from "./gift-catch"
 import { MatchPairs } from "./match-pairs"
+import { PresentStack } from "./present-stack"
+import { ReindeerRace } from "./reindeer-race"
 import { Scoreboard } from "./scoreboard"
 import { SnowballFight } from "./snowball-fight"
 
@@ -16,6 +20,10 @@ const games = [
   { id: "catch", title: "Gift catch", Game: GiftCatch },
   { id: "snowballs", title: "Snowball fight", Game: SnowballFight },
   { id: "pairs", title: "Match pairs", Game: MatchPairs },
+  { id: "race", title: "Reindeer race", Game: ReindeerRace },
+  { id: "stack", title: "Present stack", Game: PresentStack },
+  { id: "lights", title: "Follow the lights", Game: FollowLights },
+  { id: "quiz", title: "Christmas quiz", Game: ChristmasQuiz },
 ] as const
 
 function Games() {
@@ -49,12 +57,21 @@ function Games() {
           ))}
         </Tabs>
         <div className="grid content-start gap-6">
-          <Field>
-            <FieldLabel>Player name</FieldLabel>
-            <Input value={player} maxLength={20} autoComplete="off" onValueChange={setPlayer} />
-            <FieldDescription>Scores are saved on this device only.</FieldDescription>
-          </Field>
-          <Scoreboard game={game} title={games.find((item) => item.id === game)!.title} />
+          {game === "race" ? (
+            <div className="scoreboard">
+              <h3 className="scoreboard-title">Winner stays on</h3>
+              <p>This one is for two players, so there are no points. Find a rival and settle it.</p>
+            </div>
+          ) : (
+            <>
+              <Field>
+                <FieldLabel>Player name</FieldLabel>
+                <Input value={player} maxLength={20} autoComplete="off" onValueChange={setPlayer} />
+                <FieldDescription>Scores are saved on this device only.</FieldDescription>
+              </Field>
+              <Scoreboard game={game} title={games.find((item) => item.id === game)!.title} />
+            </>
+          )}
           <SoundToggle label="Game sounds" className="pill-line" />
         </div>
       </div>

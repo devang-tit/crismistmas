@@ -1,10 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { ChristmasQuiz } from "@/components/games/christmas-quiz"
+import { FollowLights } from "@/components/games/follow-lights"
 import { Games } from "@/components/games/games"
+import { finishLine, ReindeerRace } from "@/components/games/reindeer-race"
 import { SnowballFight } from "@/components/games/snowball-fight"
 import { newGame, step, world, type CatchState, type Kind } from "@/lib/catch-game"
+import { questions, rounds } from "@/lib/quiz"
 import { addScore, readScores, topScores } from "@/lib/scores"
+import { drop, newStack, slide } from "@/lib/stack-game"
 
 beforeEach(() => {
   localStorage.clear()
@@ -90,4 +95,73 @@ test("matching every pair puts the player on the board, and scores can be cleare
   await user.click(screen.getByRole("button", { name: "Clear all scores" }))
   await user.click(await screen.findByRole("button", { name: "Remove scores" }))
   await waitFor(() => expect(readScores()).toEqual([]))
+})
+
+test("a dropped present is trimmed, lands perfectly or misses", () => {
+  const at = (x: number) => drop({ ...newStack(), moving: { x, width: 200 } })
+  expect(at(260).state).toMatchObject({ points: 10, moving: { width: 140 } })
+  expect(at(260).state.blocks[1]).toEqual({ x: 260, width: 140 })
+  expect(at(205)).toMatchObject({ result: "perfect", state: { points: 20, moving: { width: 200 } } })
+  expect(at(400)).toMatchObject({ result: "miss", state: { over: true, points: 0 } })
+  let state = newStack()
+  for (let i = 0; i < 500; i++) {
+    state = slide(state, 0.05)
+    expect(state.moving.x).toBeGreaterThanOrEqual(0)
+    expect(state.moving.x).toBeLessThanOrEqual(400)
+  }
+})
+
+test("the race waits for the countdown, ignores held keys and names the winner", () => {
+  vi.useFakeTimers()
+  render(<ReindeerRace play={() => {}} />)
+  fireEvent.click(screen.getByRole("button", { name: "Start" }))
+  const track = screen.getByRole("group", { name: "Race track" })
+  const tap = (times: number, key: string, repeat = false) => {
+    for (let i = 0; i < times; i++) fireEvent.keyDown(track, { key, repeat })
+  }
+  tap(finishLine, "l")
+  act(() => void vi.advanceTimersByTime(2500))
+  tap(finishLine, "l", true)
+  tap(finishLine - 1, "l")
+  expect(screen.getByRole("status").textContent).toBe("")
+  tap(finishLine, "a")
+  expect(screen.getByRole("status").textContent).toContain("Rudolph wins!")
+})
+
+test("the lights tune grows each round and a wrong light ends it", () => {
+  vi.useFakeTimers()
+  vi.spyOn(Math, "random").mockReturnValue(0)
+  const onFinish = vi.fn()
+  render(<FollowLights onFinish={onFinish} play={() => {}} />)
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
+  press("Start")
+  press("Gold")
+  act(() => void vi.advanceTimersByTime(3000))
+  press("Red")
+  press("Red")
+  act(() => void vi.advanceTimersByTime(4000))
+  for (let i = 0; i < 3; i++) press("Red")
+  act(() => void vi.advanceTimersByTime(5000))
+  press("White")
+  expect(onFinish.mock.calls).toEqual([[50]])
+})
+
+test("the quiz scores right answers and tells you the ones you missed", () => {
+  vi.useFakeTimers()
+  const onFinish = vi.fn()
+  render(<ChristmasQuiz onFinish={onFinish} play={() => {}} />)
+  fireEvent.click(screen.getByRole("button", { name: "Start" }))
+  for (let i = 0; i < rounds; i++) {
+    const question = questions.find(({ ask }) => screen.queryByText(ask))!
+    fireEvent.click(screen.getByRole("button", { name: i ? question.right : question.wrong[0] }))
+    expect(screen.getByText(i ? "Correct!" : `It's ${question.right}.`)).toBeTruthy()
+    act(() => void vi.advanceTimersByTime(1600))
+  }
+  expect(onFinish).toHaveBeenCalledOnce()
+  expect(onFinish.mock.calls[0][0]).toBeGreaterThanOrEqual((rounds - 1) * 20)
+  expect(onFinish.mock.calls[0][0]).toBeLessThanOrEqual((rounds - 1) * 30)
+})
+
+test("quiz questions have four different options", () => {
+  for (const { right, wrong } of questions) expect(new Set([right, ...wrong]).size).toBe(4)
 })

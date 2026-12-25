@@ -1,4 +1,4 @@
-type GameId = "catch" | "snowballs" | "pairs"
+type GameId = "catch" | "snowballs" | "pairs" | "stack" | "lights" | "quiz" | "race"
 type Score = { game: GameId; name: string; points: number }
 
 const key = "office-games"

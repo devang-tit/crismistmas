@@ -38,7 +38,7 @@ function Scoreboard({ game, title }: { game: GameId; title: string }) {
           <AlertDialogContent>
             <AlertDialogTitle>Clear every score?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes the scores for all three games from this device. You can&apos;t get them back.
+              This removes every game score from this device. You can&apos;t get them back.
             </AlertDialogDescription>
             <div className="flex flex-wrap gap-3">
               <AlertDialogClose>Keep them</AlertDialogClose>

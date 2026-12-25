@@ -1,6 +1,6 @@
 # Office Christmas site
 
-A one-page Christmas celebration for the office: light the building, play three games, swap gifts, pull a cracker and send a card.
+A one-page Christmas celebration for the office: light the building, chase the elf, play seven games, swap gifts, pull a cracker and send a card.
 
     npm run dev -- -p 3002
 
