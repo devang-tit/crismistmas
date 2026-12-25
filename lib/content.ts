@@ -63,5 +63,12 @@ const crackers = [
   },
 ]
 
-export { crackers, office, rooms }
+const visitors = [
+  { who: "elf", line: "Delivery for everyone! Please sign here, here and here." },
+  { who: "cat", line: "I have a meeting. With a sofa." },
+  { who: "snowman", line: "Can someone turn the heating down, please?" },
+  { who: "elf", line: "It wasn't me who switched the lights off." },
+] as const
+
+export { crackers, office, rooms, visitors }
 export type { RoomId }

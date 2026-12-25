@@ -2,92 +2,168 @@
 
 import { Button } from "@ui-sdk/react/button"
 import { Toggle } from "@ui-sdk/react/toggle"
-import { useState } from "react"
+import { useEffect, useEffectEvent, useReducer, useRef, useState, useSyncExternalStore } from "react"
+import { readBest, saveTime, subscribeBest } from "@/lib/best-time"
 import { office, rooms, type RoomId } from "@/lib/content"
+import { catches, chase, quiet } from "@/lib/elf-chase"
+import { playSound } from "@/lib/sound"
+import { Character } from "./character"
+import { FrontDoor } from "./front-door"
 import { MusicToggle } from "./music-toggle"
+import { OfficeSign } from "./office-sign"
 import { RoofTree } from "./roof-tree"
 import { Scene } from "./scene"
 import { Snow } from "./snow"
+import { SoundToggle } from "./sound-toggle"
+
+const noBest = () => null
 
 function Office() {
-  const [lit, setLit] = useState<RoomId[]>([])
-  const [latest, setLatest] = useState<RoomId | null>(null)
+  const building = useRef<HTMLDivElement>(null)
+  const [state, send] = useReducer(chase, quiet)
+  const [sleigh, setSleigh] = useState(0)
+  const best = useSyncExternalStore(subscribeBest, readBest, noBest)
+  const { phase, lit, elf, caught, visits, time } = state
+  const playing = phase === "playing"
   const full = lit.length === rooms.length
-  const left = rooms.length - lit.length
+  const party = full && !playing
 
-  function setRoom(id: RoomId, on: boolean) {
-    setLit((current) => (on ? [...current.filter((room) => room !== id), id] : current.filter((room) => room !== id)))
-    setLatest(on ? id : null)
+  useEffect(() => {
+    if (!playing) return
+    const wait = elf ? 1250 - caught * 120 : visits || caught ? 850 : 1600
+    const timer = setTimeout(() => {
+      if (elf) playSound("bad")
+      send(elf ? { type: "leave" } : { type: "arrive", pick: Math.random() })
+    }, wait)
+    return () => clearTimeout(timer)
+  }, [playing, elf, caught, visits])
+
+  useEffect(() => {
+    if (!playing) return
+    const began = performance.now()
+    const clock = setInterval(() => {
+      send({ type: "tick", time: Math.round((performance.now() - began) / 100) / 10 })
+    }, 100)
+    const flights = setInterval(() => setSleigh((count) => count + 1), 8000)
+    return () => {
+      clearInterval(clock)
+      clearInterval(flights)
+    }
+  }, [playing])
+
+  const celebrate = useEffectEvent(() => {
+    saveTime(time)
+    playSound("win")
+  })
+  useEffect(() => {
+    if (phase === "won") celebrate()
+  }, [phase])
+
+  function start() {
+    setSleigh(0)
+    send({ type: "start" })
+    building.current?.scrollIntoView({ block: "nearest" })
   }
 
-  function setAll(on: boolean) {
-    setLit(on ? rooms.map((room) => room.id) : [])
-    setLatest(null)
+  function press(room: RoomId) {
+    if (elf === room || !lit.includes(room)) playSound("good")
+    send({ type: "press", room })
   }
-
-  const room = rooms.find((item) => item.id === latest)
 
   return (
-    <section className="night" data-party={full || undefined}>
-      <Snow party={full} />
-      {full ? <Sleigh /> : null}
+    <section className="night">
+      <Snow party={party} />
       <div className="night-inner">
         <div className="night-copy">
           <h1 className="shout">{office.greeting}</h1>
           <p className="lede">
-            Everyone has left their desks for the party. Switch on the windows to see what each team is up to, and
-            light the tree on the roof.
+            A cheeky elf is loose in the office, switching off the lights. Light all {rooms.length} windows and catch
+            him {catches} times to save the party.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Button className="pill" onClick={() => setAll(!full)}>
-              {full ? "Lights off" : "Light every window"}
+            <Button className="pill" onClick={playing ? () => send({ type: "stop" }) : start}>
+              {playing ? "Stop the chase" : phase === "won" ? "Chase him again" : "Start the elf chase"}
             </Button>
-            <a href="#games" className="pill pill-ghost">
-              Play the games
-            </a>
-            <MusicToggle />
-          </div>
-          <div role="status" className="notice">
-            {full ? (
-              <p>
-                <strong>The tree is lit!</strong> Merry Christmas from all of us at {office.name}.
-              </p>
-            ) : (
-              <p>
-                {room ? (
-                  <>
-                    <strong>{room.name}:</strong> {room.line}{" "}
-                  </>
-                ) : null}
-                <span className="whitespace-nowrap">
-                  {left} {left === 1 ? "window" : "windows"} to go.
-                </span>
-              </p>
+            {playing ? null : (
+              <Button className="pill pill-ghost" onClick={() => send({ type: "all", on: !full })}>
+                {full ? "Lights off" : "Light every window"}
+              </Button>
             )}
           </div>
+          <p className="best-time">{best === null ? "No best time yet." : `Best time: ${best.toFixed(1)} seconds`}</p>
+          <div className="flex flex-wrap gap-3">
+            <MusicToggle />
+            <SoundToggle label="Sound effects" className="pill-ghost" />
+          </div>
+          <p>
+            <a href="#games" className="more-games">
+              More games below
+            </a>
+          </p>
         </div>
 
         <div className="block-wrap">
           <RoofTree lit={lit.length} />
-          <div className="block">
+          {party || (playing && sleigh) ? (
+            <Button
+              key={party ? "party" : sleigh}
+              className="sleigh"
+              aria-label="Tap Santa's sleigh"
+              onClick={() => {
+                playSound("win")
+                send({ type: "gifts" })
+                if (playing) setSleigh(0)
+              }}
+            >
+              <Sleigh />
+            </Button>
+          ) : null}
+          <div ref={building} className="block" data-playing={playing || undefined}>
             <div className="roof-snow" />
-            <p className="block-sign">{office.name}</p>
+            <OfficeSign />
+            <div className="board">
+              {playing ? (
+                <>
+                  <p>
+                    <strong>{lit.length}</strong>/{rooms.length} lit
+                  </p>
+                  <p>
+                    <strong>{caught}</strong>/{catches} caught
+                  </p>
+                  <p>
+                    <strong>{time.toFixed(1)}</strong>s
+                  </p>
+                  <p role="status" className="sr-only">
+                    {state.news}
+                  </p>
+                </>
+              ) : (
+                <p role="status">
+                  <FreeLine latest={state.latest} won={phase === "won"} full={full} time={time} best={best} />
+                </p>
+              )}
+            </div>
             <div role="group" aria-label="Office windows" className="windows">
-              {rooms.map((item) => (
+              {rooms.map((room) => (
                 <Toggle
-                  key={item.id}
+                  key={room.id}
                   className="window"
-                  pressed={lit.includes(item.id)}
-                  onPressedChange={(on) => setRoom(item.id, on)}
+                  data-elf={elf === room.id || undefined}
+                  pressed={lit.includes(room.id)}
+                  onPressedChange={(on, details) => {
+                    if (playing && !on) details.cancel()
+                    press(room.id)
+                  }}
                 >
                   <span className="pane">
-                    <Scene room={item.id} />
+                    <Scene room={room.id} />
+                    {elf === room.id ? <Character who="elf" /> : null}
                   </span>
-                  {item.name}
+                  {room.name}
                 </Toggle>
               ))}
             </div>
-            <Door />
+            <FrontDoor />
           </div>
         </div>
       </div>
@@ -96,22 +172,30 @@ function Office() {
   )
 }
 
-function Door() {
+type FreeLineProps = { latest: RoomId | null; won: boolean; full: boolean; time: number; best: number | null }
+
+function FreeLine({ latest, won, full, time, best }: FreeLineProps) {
+  if (won) {
+    return (
+      <>
+        <strong>Party saved in {time.toFixed(1)} seconds!</strong>{" "}
+        {best !== null && time <= best ? "That's the best time yet." : `The time to beat is ${best?.toFixed(1)}.`}
+      </>
+    )
+  }
+  if (full) return <strong>The tree is lit! Merry Christmas from {office.name}.</strong>
+  const room = rooms.find((item) => item.id === latest)
+  if (!room) return "Tap a window to see who's partying. Try the sign and the door too."
   return (
-    <svg viewBox="0 0 160 112" aria-hidden="true" className="door">
-      <path d="M20 12h120v100H20z" fill="#5c1020" />
-      <path d="M28 20h50v92H28zM82 20h50v92H82z" fill="#ffd982" />
-      <path d="M8 4h144v10H8z" fill="#ffffff" />
-      <circle cx="53" cy="46" r="13" fill="none" stroke="#17695f" strokeWidth="7" />
-      <circle cx="107" cy="46" r="13" fill="none" stroke="#17695f" strokeWidth="7" />
-      <path d="M53 60l-7 7v-9zM53 60l7 7v-9zM107 60l-7 7v-9zM107 60l7 7v-9z" fill="#c22a41" />
-    </svg>
+    <>
+      <strong>{room.name}:</strong> {room.line}
+    </>
   )
 }
 
 function Sleigh() {
   return (
-    <svg viewBox="0 0 300 70" aria-hidden="true" className="sleigh" fill="none" stroke="#fff3cf" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 300 70" aria-hidden="true" fill="none" stroke="#fff3cf" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 26c4 20 10 24 24 24h34c10 0 14-8 14-20-10 2-14 8-24 8H40c-8 0-14-4-14-16z" fill="#fff3cf" />
       <path d="M14 60h70c8 0 12-4 12-10M30 50v10M66 50v10" strokeWidth="3" />
       <path d="M44 38V22l8-8 8 8v16z" fill="#fff3cf" />

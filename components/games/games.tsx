@@ -3,10 +3,10 @@
 import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs"
-import { Toggle } from "@ui-sdk/react/toggle"
 import { useState } from "react"
 import { addScore, type GameId } from "@/lib/scores"
-import { playSound, type Sound } from "@/lib/sound"
+import { playSound } from "@/lib/sound"
+import { SoundToggle } from "../sound-toggle"
 import { GiftCatch } from "./gift-catch"
 import { MatchPairs } from "./match-pairs"
 import { Scoreboard } from "./scoreboard"
@@ -21,15 +21,10 @@ const games = [
 function Games() {
   const [game, setGame] = useState<GameId>("catch")
   const [player, setPlayer] = useState("")
-  const [loud, setLoud] = useState(true)
-
-  function play(sound: Sound) {
-    if (loud) playSound(sound)
-  }
 
   function finish(id: GameId, points: number) {
     addScore({ game: id, name: player.trim() || "Mystery elf", points })
-    play("win")
+    playSound("win")
   }
 
   return (
@@ -49,7 +44,7 @@ function Games() {
           </TabsList>
           {games.map(({ id, Game }) => (
             <TabsPanel key={id} value={id} className="game-panel">
-              <Game onFinish={(points) => finish(id, points)} play={play} />
+              <Game onFinish={(points) => finish(id, points)} play={playSound} />
             </TabsPanel>
           ))}
         </Tabs>
@@ -60,9 +55,7 @@ function Games() {
             <FieldDescription>Scores are saved on this device only.</FieldDescription>
           </Field>
           <Scoreboard game={game} title={games.find((item) => item.id === game)!.title} />
-          <Toggle pressed={loud} onPressedChange={setLoud} className="pill pill-line">
-            Game sounds
-          </Toggle>
+          <SoundToggle label="Game sounds" className="pill-line" />
         </div>
       </div>
     </section>
