@@ -1,5 +1,5 @@
 const office = {
-  name: "Our Office",
+  name: "Treesha Infotech",
   greeting: "Merry Christmas, everyone",
 }
 
